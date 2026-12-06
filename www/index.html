@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Pesa Neón · Ejercicio en casa</title>
+<style>
+:root{--bg:#0b0414;--panel:#150a26;--line:#3a1f66;--neon:#b44cff;--neon2:#d98cff;--text:#f3e9ff;--mute:#9a86b8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.logo{width:52px;height:52px;border-radius:14px;border:2px solid var(--neon);display:grid;place-items:center;box-shadow:0 0 14px var(--neon),inset 0 0 12px rgba(180,76,255,.35)}
+.logo svg{width:34px;height:34px;filter:drop-shadow(0 0 5px var(--neon))}
+h1{font-size:22px;margin:0;color:var(--neon2);text-shadow:0 0 10px var(--neon)}
+header p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
+.day{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 0;font:inherit;font-size:13px;cursor:pointer;position:relative}
+.day.sel{border-color:var(--neon);box-shadow:0 0 12px var(--neon);color:#fff}
+.day.on::after{content:"";position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--neon2);box-shadow:0 0 6px var(--neon2)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:17px;color:var(--neon2)}
+label{display:block;font-size:12px;color:var(--mute);margin:8px 0 4px}
+input,select{width:100%;background:#0e0620;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;font-size:15px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--neon);outline-offset:1px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{width:100%;margin-top:10px;background:var(--neon);color:#12031f;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 0 14px rgba(180,76,255,.7)}
+.btn.ghost{background:transparent;color:var(--neon2);border:1px solid var(--neon);box-shadow:none}
+.ex{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ex:last-child{border-bottom:0}
+.ex b{display:block}.ex span{color:var(--mute);font-size:13px}
+.x{background:none;border:0;color:var(--mute);font-size:20px;cursor:pointer;padding:4px 8px}
+.empty{color:var(--mute);font-size:14px;margin:4px 0}
+.status{font-size:13px;color:var(--neon2);margin-top:10px;min-height:18px}
+#toast{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));background:var(--panel);border:2px solid var(--neon);box-shadow:0 0 20px var(--neon);border-radius:14px;padding:14px;z-index:9;display:none}
+#toast.show{display:block}
+@media (prefers-reduced-motion:no-preference){.logo{animation:glow 3s ease-in-out infinite alternate}@keyframes glow{to{box-shadow:0 0 22px var(--neon),inset 0 0 16px rgba(180,76,255,.5)}}}
+</style>
+</head>
+<body>
+<div id="toast" role="alert"></div>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none" stroke="#d98cff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 22v20M44 22v20M12 27v10M52 27v10M20 32h24"/></svg>
+    </div>
+    <div><h1>Pesa Neón</h1><p>Tu rutina en casa, cada semana</p></div>
+  </header>
+
+  <div class="days" id="days"></div>
+
+  <div class="card">
+    <h2 id="dayTitle"></h2>
+    <div id="list"></div>
+  </div>
+
+  <div class="card">
+    <h2>Añadir ejercicio</h2>
+    <label for="n">Ejercicio</label>
+    <input id="n" placeholder="Ej: Sentadillas" autocomplete="off">
+    <div class="row">
+      <div><label for="s">Series</label><input id="s" type="number" min="1" value="3" inputmode="numeric"></div>
+      <div><label for="v">Cantidad</label><input id="v" type="number" min="1" value="12" inputmode="numeric"></div>
+      <div><label for="u">Medida</label><select id="u"><option value="reps">repeticiones</option><option value="seg">segundos</option></select></div>
+    </div>
+    <button class="btn ghost" id="add">Añadir ejercicio</button>
+  </div>
+
+  <div class="card">
+    <h2>Recordatorio y repetición</h2>
+    <label for="t">¿A qué hora quieres entrenar?</label>
+    <input id="t" type="time" value="18:00">
+    <label for="r">Repetir cada <span id="dn"></span> durante</label>
+    <select id="r">
+      <option value="0">Solo esta semana</option>
+      <option value="1">1 mes</option>
+      <option value="2">2 meses</option>
+      <option value="3">3 meses</option>
+    </select>
+    <button class="btn" id="apply">Activar recordatorio</button>
+    <button class="btn ghost" id="off">Desactivar este día</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>Notificaciones</h2>
+    <p class="empty">Los avisos llegan a la hora elegida aunque la app esté cerrada. Permite las notificaciones cuando el teléfono te lo pida.</p>
+    <button class="btn ghost" id="perm">Permitir notificaciones</button>
+  </div>
+</div>
+
+<script>
+var NAMES=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+var SHORT=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+var data=load(), sel=(new Date().getDay()+6)%7;
+
+function load(){
+  try{var r=localStorage.getItem("pesaneon");if(r){var d=JSON.parse(r);if(d&&d.days)return d;}}catch(e){}
+  var d={days:[],fired:""};for(var i=0;i<7;i++)d.days.push({ex:[],time:"18:00",end:null,on:false});return d;
+}
+function save(){try{localStorage.setItem("pesaneon",JSON.stringify(data));}catch(e){}}
+function $(id){return document.getElementById(id)}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fmt(s){var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+
+function renderDays(){
+  var h="";
+  for(var i=0;i<7;i++){h+='<button class="day'+(i===sel?" sel":"")+(data.days[i].on?" on":"")+'" data-i="'+i+'">'+SHORT[i]+'</button>';}
+  $("days").innerHTML=h;
+  [].forEach.call(document.querySelectorAll(".day"),function(b){b.onclick=function(){sel=+b.dataset.i;render();};});
+}
+function render(){
+  var d=data.days[sel];
+  renderDays();
+  $("dayTitle").textContent=NAMES[sel]+" de ejercicio";
+  $("dn").textContent=NAMES[sel].toLowerCase();
+  $("t").value=d.time;
+  var h="";
+  if(!d.ex.length)h='<p class="empty">Aún no hay ejercicios. Añade el primero abajo.</p>';
+  d.ex.forEach(function(e,k){
+    h+='<div class="ex"><div><b></b><span>'+e.s+' series × '+e.v+(e.u==="seg"?" segundos":" repeticiones")+'</span></div><button class="x" data-k="'+k+'" aria-label="Quitar ejercicio">×</button></div>';
+  });
+  $("list").innerHTML=h;
+  var bs=$("list").querySelectorAll(".ex b");
+  d.ex.forEach(function(e,k){bs[k].textContent=e.n;});
+  [].forEach.call(document.querySelectorAll(".x"),function(b){b.onclick=function(){d.ex.splice(+b.dataset.k,1);save();render();};});
+  $("status").textContent=d.on&&d.end?"Activo: cada "+NAMES[sel].toLowerCase()+" a las "+d.time+" hasta el "+fmt(d.end):"Recordatorio desactivado.";
+}
+
+$("add").onclick=function(){
+  var n=$("n").value.trim();
+  if(!n){$("n").focus();return;}
+  data.days[sel].ex.push({n:n,s:+$("s").value||1,v:+$("v").value||1,u:$("u").value});
+  $("n").value="";save();render();
+};
+$("apply").onclick=function(){
+  var d=data.days[sel];
+  if(!d.ex.length){$("status").textContent="Añade al menos un ejercicio antes de activar.";return;}
+  d.time=$("t").value||"18:00";
+  var m=+$("r").value,e=new Date();
+  if(m===0){e.setDate(e.getDate()+6);}else{e.setMonth(e.getMonth()+m);}
+  d.end=iso(e);d.on=true;save();render();schedule(sel);
+};
+$("off").onclick=function(){data.days[sel].on=false;save();render();schedule(sel);};
+$("perm").onclick=function(){
+  try{
+    if(!("Notification" in window)){$("status").textContent="Este navegador no admite notificaciones; verás el aviso dentro de la página.";return;}
+    Notification.requestPermission().then(function(p){$("perm").textContent=p==="granted"?"Notificaciones permitidas ✓":"Permiso no concedido";});
+  }catch(e){}
+};
+
+function notify(i){
+  var d=data.days[i],msg=NAMES[i]+" de ejercicio: "+d.ex.length+" ejercicios te esperan.";
+  var t=$("toast");t.textContent="¡"+NAMES[i]+" de ejercicio! Es hora de entrenar 💪";t.classList.add("show");
+  setTimeout(function(){t.classList.remove("show");},9000);
+  try{if("Notification" in window&&Notification.permission==="granted")new Notification("¡"+NAMES[i]+" de ejercicio!",{body:msg});}catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
+}
+function tick(){
+  var now=new Date(),i=(now.getDay()+6)%7,d=data.days[i];
+  if(!d.on||!d.end||iso(now)>d.end)return;
+  var hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  var key=iso(now)+"|"+i;
+  if(hm===d.time&&data.fired!==key){data.fired=key;save();notify(i);}
+}
+
+var LN=null;
+try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())LN=Capacitor.Plugins.LocalNotifications;}catch(e){}
+async function schedule(i){
+  if(!LN)return;
+  try{
+    var ids=[];for(var k=0;k<100;k++)ids.push({id:i*100+k+1});
+    await LN.cancel({notifications:ids});
+    var d=data.days[i];if(!d.on||!d.end)return;
+    var p=await LN.requestPermissions();
+    if(p.display!=="granted"){$("status").textContent="Activa los permisos de notificación para recibir avisos.";return;}
+    var hm=d.time.split(":"),now=new Date(),list=[],n=0;
+    var day=new Date();day.setHours(+hm[0],+hm[1],0,0);
+    var end=new Date(d.end+"T23:59:59");
+    while(day<=end&&n<100){
+      if((day.getDay()+6)%7===i&&day>now){
+        list.push({id:i*100+n+1,title:"¡"+NAMES[i]+" de ejercicio!",body:"Es hora de entrenar 💪 Abre Pesa Neón para ver tu rutina.",schedule:{at:new Date(day),allowWhileIdle:true}});n++;
+      }
+      day.setDate(day.getDate()+1);
+    }
+    if(list.length)await LN.schedule({notifications:list});
+  }catch(e){}
+}
+var oldPerm=$("perm").onclick;
+$("perm").onclick=function(){
+  if(LN){LN.requestPermissions().then(function(p){$("perm").textContent=p.display==="granted"?"Notificaciones permitidas ✓":"Permiso no concedido";});return;}
+  oldPerm.call(this);
+};
+$("toast").onclick=function(){this.classList.remove("show");};
+setInterval(tick,20000);tick();render();
+</script>
+</body>
+</html>
